@@ -363,6 +363,9 @@ export default function HomeClient({ initialData }: { initialData: HomeData }) {
   });
   // Prefer the imported extra-games database whenever it has a result. The
   // top-games feed remains a fallback for the other fixed homepage markets.
+  const a9TopGameNames = new Set([
+    "paras city", "delhi city", "agra city", "jaipur city", "varindawan city",
+  ]);
   const storedSection3Games = fallbackSection3Games.map((fallback) => {
     const fallbackName = fallback.name.toLowerCase();
     const aliases = section3Aliases[fallbackName] || [];
@@ -370,7 +373,9 @@ export default function HomeClient({ initialData }: { initialData: HomeData }) {
       const storedName = game.name.toLowerCase();
       return storedName === fallbackName || aliases.includes(storedName);
     });
-    return isDeclaredResult(fallback.yesterday) || isDeclaredResult(fallback.today) || !stored
+    // These five games are authoritative in Top Games MongoDB. Ignore any
+    // same-named Extra Games rows left from the previous data source.
+    return (!a9TopGameNames.has(fallbackName) && (isDeclaredResult(fallback.yesterday) || isDeclaredResult(fallback.today))) || !stored
       ? fallback
       : { ...stored, name: fallback.name };
   });

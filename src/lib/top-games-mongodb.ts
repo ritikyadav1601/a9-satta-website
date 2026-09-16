@@ -345,10 +345,13 @@ export async function getA9TopGameChart(slug: string, monthName?: string, yearTe
 }
 
 /** Fetch published A9 results and persist them in Top Games MongoDB. */
-export async function syncA9ResultsToTopGames() {
-  const response = await fetch(a9ResultsUrl, { cache: "no-store", signal: AbortSignal.timeout(8_000) });
-  if (!response.ok) throw new Error(`A9 results API returned HTTP ${response.status}.`);
-  const payload = await response.json() as A9ApiResponse;
+export async function syncA9ResultsToTopGames(apiPayload?: A9ApiResponse) {
+  let payload = apiPayload;
+  if (!payload) {
+    const response = await fetch(a9ResultsUrl, { cache: "no-store", signal: AbortSignal.timeout(8_000) });
+    if (!response.ok) throw new Error(`A9 results API returned HTTP ${response.status}.`);
+    payload = await response.json() as A9ApiResponse;
+  }
   if (!payload.success || !Array.isArray(payload.games)) throw new Error("A9 results API returned an invalid payload.");
 
   const published = payload.games.flatMap((game) => {

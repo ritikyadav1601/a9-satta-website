@@ -1,8 +1,11 @@
 import type { GameResult } from "./types";
+import { syncA9ResultsToTopGames } from "./top-games-mongodb";
 
 const A9_RESULTS_URL = process.env.A9_RESULTS_API_URL || "https://a9-satta.com/api/results.php";
 
 type A9ApiGame = {
+  game_id?: unknown;
+  result_date?: unknown;
   game_name?: unknown;
   result_time?: unknown;
   result?: unknown;
@@ -38,6 +41,14 @@ export async function getA9Results(): Promise<GameResult[]> {
 
     const data = await response.json() as A9ApiResponse;
     if (!data.success || !Array.isArray(data.games)) return [];
+
+    // The visitor receives the API value immediately. In the same request, a
+    // published result is saved to Top Games for future homepage/chart reads.
+    try {
+      await syncA9ResultsToTopGames(data);
+    } catch (error) {
+      console.error("[a9-results] unable to persist result:", (error as Error).message);
+    }
 
     return data.games
       .map((game) => ({
