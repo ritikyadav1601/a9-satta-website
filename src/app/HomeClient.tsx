@@ -361,11 +361,10 @@ export default function HomeClient({ initialData }: { initialData: HomeData }) {
       SPOTLIGHT_SCHEDULE.find((game) => resultKey(game as SK24Game) === name)?.time || "";
     return { name: name.toUpperCase(), time: scheduledTime, yesterday: "XX", today: "XX" };
   });
-  // Prefer the imported extra-games database whenever it has a result. The
-  // top-games feed remains a fallback for the other fixed homepage markets.
-  const a9TopGameNames = new Set([
-    "paras city", "delhi city", "agra city", "jaipur city", "varindawan city",
-  ]);
+  // The MongoDB Top Games collection is the local source of truth for these
+  // markets. Keep an Extra Games value only when MongoDB has not declared a
+  // value yet; otherwise a stale yesterday value from Extra Games can hide a
+  // newly saved result (for example, GAZIYABAD).
   const storedSection3Games = fallbackSection3Games.map((fallback) => {
     const fallbackName = fallback.name.toLowerCase();
     const aliases = section3Aliases[fallbackName] || [];
@@ -373,11 +372,18 @@ export default function HomeClient({ initialData }: { initialData: HomeData }) {
       const storedName = game.name.toLowerCase();
       return storedName === fallbackName || aliases.includes(storedName);
     });
-    // These five games are authoritative in Top Games MongoDB. Ignore any
-    // same-named Extra Games rows left from the previous data source.
-    return (!a9TopGameNames.has(fallbackName) && (isDeclaredResult(fallback.yesterday) || isDeclaredResult(fallback.today))) || !stored
-      ? fallback
-      : { ...stored, name: fallback.name };
+    if (!stored) return fallback;
+
+    // These five games are subsequently refreshed from the A9 API below. For
+    // all other markets, prefer each declared MongoDB value over the fallback.
+    return {
+      ...fallback,
+      name: fallback.name,
+      time: stored.time || fallback.time,
+      yesterday: isDeclaredResult(stored.yesterday) ? stored.yesterday : fallback.yesterday,
+      today: isDeclaredResult(stored.today) ? stored.today : fallback.today,
+      updatedAt: stored.updatedAt,
+    };
   });
   // These five rows are published by the A9 API. Its current result/status takes
   // precedence, while the locally stored yesterday value is kept for continuity.
