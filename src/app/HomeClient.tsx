@@ -403,8 +403,10 @@ export default function HomeClient({ initialData }: { initialData: HomeData }) {
       : game;
   });
 
-  // Match the reference site's spotlight logic: choose the next still-pending
-  // game by IST schedule, and choose the most recently saved declared result.
+  // Select the next pending game and the most recently declared game according
+  // to the IST schedule. Database timestamps are not guaranteed for every
+  // source, so relying on them alone made the stable first row (Paras City)
+  // appear in the declared-result box.
   const gamesByTime = [...section3Games].sort(
     (a, b) => timeToMinutes(a.time) - timeToMinutes(b.time),
   );
@@ -413,18 +415,10 @@ export default function HomeClient({ initialData }: { initialData: HomeData }) {
     gamesByTime.find(
       (game) => timeToMinutes(game.time) > nowIst && !isDeclaredResult(game.today),
     ) || gamesByTime.find((game) => !isDeclaredResult(game.today));
-  const recentCandidates = section3Games.filter((game) =>
-    isDeclaredResult(game.today),
+  const declaredGames = gamesByTime.filter(
+    (game) => timeToMinutes(game.time) <= nowIst && isDeclaredResult(game.today),
   );
-  const declaredResult =
-    [...recentCandidates].sort(
-      (a, b) =>
-        new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime(),
-    )[0] ||
-    gamesByTime.filter(
-      (game) => timeToMinutes(game.time) <= nowIst && isDeclaredResult(game.today),
-    ).at(-1) ||
-    null;
+  const declaredResult = declaredGames.at(-1) || null;
   const firstScheduledGame = gamesByTime[0] || null;
   const upcomingResult = nextPending
     ? { ...nextPending, today: "XX" }
