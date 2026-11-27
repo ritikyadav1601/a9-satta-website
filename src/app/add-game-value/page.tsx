@@ -722,6 +722,46 @@ export default function AddGameValuePage() {
     }
   };
 
+  const handleDeleteGame = async () => {
+    const game = topGames.find((item) => item.name === selectedGameName);
+    if (!game) {
+      setNotice("Select a top game.");
+      return;
+    }
+    if (game.value === "XX") {
+      setNotice(`There is no ${game.name} result to delete for ${resultDate}.`);
+      return;
+    }
+    if (!window.confirm(`Delete the ${game.name} result (${game.value}) for ${resultDate}?`)) return;
+
+    setSavingGame(game.name);
+    setNotice("");
+    try {
+      const res = await fetch("/api/admin/top-games", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          password,
+          date: resultDate,
+          action: "delete",
+          game: game.name,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || "Unable to delete result");
+      setTopGames((games) => games.map((item) =>
+        item.name === game.name ? { ...item, value: "XX" } : item
+      ));
+      setResultValue("");
+      setNotice(`${game.name} result deleted for ${resultDate}.`);
+    } catch (error) {
+      setNotice((error as Error).message);
+    } finally {
+      setSavingGame(null);
+    }
+  };
+
   const setBlogField = (field: keyof typeof blogForm, value: string) => {
     setBlogForm((form) => ({ ...form, [field]: value }));
   };
@@ -956,7 +996,7 @@ export default function AddGameValuePage() {
           <section className="mt-4">
             <div className="rounded-3xl bg-white p-4 shadow-sm sm:p-6">
               <h2 className="text-xl font-black text-slate-950">Top-game results</h2>
-              <p className="mt-1 text-sm text-slate-500">Select a date and top game, enter its result, then save.</p>
+              <p className="mt-1 text-sm text-slate-500">Select a date and game to add, edit, or delete its result.</p>
               <label className="mt-5 mb-2 block text-sm font-black text-slate-700">Result date</label>
               <input
                 type="date"
@@ -993,13 +1033,22 @@ export default function AddGameValuePage() {
                 className="h-16 w-full rounded-2xl border-2 border-slate-300 px-4 text-center font-mono text-3xl font-black outline-none focus:border-brand-500"
               />
 
-              <button
-                onClick={handleSaveGame}
-                disabled={loadingGames || !selectedGameName || savingGame === selectedGameName}
-                className="mt-5 h-14 w-full rounded-2xl bg-violet-700 px-5 text-base font-black text-white shadow-lg shadow-violet-700/20 disabled:opacity-60 active:scale-[0.98]"
-              >
-                {savingGame === selectedGameName ? "Saving result…" : "Save result"}
-              </button>
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <button
+                  onClick={handleSaveGame}
+                  disabled={loadingGames || !selectedGameName || savingGame === selectedGameName}
+                  className="h-14 rounded-2xl bg-violet-700 px-5 text-base font-black text-white shadow-lg shadow-violet-700/20 disabled:opacity-60 active:scale-[0.98]"
+                >
+                  {savingGame === selectedGameName ? "Updating…" : "Save / edit"}
+                </button>
+                <button
+                  onClick={handleDeleteGame}
+                  disabled={loadingGames || !selectedGameName || savingGame === selectedGameName || topGames.find((game) => game.name === selectedGameName)?.value === "XX"}
+                  className="h-14 rounded-2xl border-2 border-red-200 bg-red-50 px-5 text-base font-black text-red-700 disabled:opacity-60 active:scale-[0.98]"
+                >
+                  Delete result
+                </button>
+              </div>
             </div>
           </section>
         ) : (

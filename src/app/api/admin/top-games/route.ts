@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { verifyKhaiwalAdmin } from "@/lib/khaiwal-admin";
 import { getISTDateString } from "@/lib/utils";
-import { getTopGameAdminRows, saveTopGameResult } from "@/lib/top-games-mongodb";
+import { deleteTopGameResult, getTopGameAdminRows, saveTopGameResult } from "@/lib/top-games-mongodb";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -22,6 +22,11 @@ export async function POST(req: NextRequest) {
 
     if (body.action === "save") {
       const result = await saveTopGameResult(String(body.game || ""), date, String(body.value || ""));
+      return Response.json({ success: true, result });
+    }
+
+    if (body.action === "delete") {
+      const result = await deleteTopGameResult(String(body.game || ""), date);
       return Response.json({ success: true, result });
     }
 

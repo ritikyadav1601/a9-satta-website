@@ -193,6 +193,22 @@ export async function saveTopGameResult(name: string, date: string, value: strin
   return { name: definition.name, date, value: String(number).padStart(2, "0") };
 }
 
+/** Delete one manually managed Top Games result for a specific IST date. */
+export async function deleteTopGameResult(name: string, date: string) {
+  const definition = findDefinition(name);
+  if (!definition) throw new Error("This game is not in the top-games list.");
+
+  const database = await getTopGamesDatabase();
+  const city = await findCityForDefinition(database, definition);
+  if (!city?._id) return { name: definition.name, date, deleted: false };
+
+  const outcome = await database.collection<ResultDocument>("dailynumbers").deleteOne({
+    city: city._id,
+    date: resultDate(date),
+  });
+  return { name: definition.name, date, deleted: outcome.deletedCount === 1 };
+}
+
 function isDeclaredResult(result: ResultDocument | undefined, date: string, time: string) {
   if (!result?.updatedAt) return false;
   const scheduledAt = scheduledResultTime(date, time);
