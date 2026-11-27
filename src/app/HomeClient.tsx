@@ -362,9 +362,8 @@ export default function HomeClient({ initialData }: { initialData: HomeData }) {
     return { name: name.toUpperCase(), time: scheduledTime, yesterday: "XX", today: "XX" };
   });
   // The MongoDB Top Games collection is the local source of truth for these
-  // markets. Keep an Extra Games value only when MongoDB has not declared a
-  // value yet; otherwise a stale yesterday value from Extra Games can hide a
-  // newly saved result (for example, GAZIYABAD).
+  // markets. Its XX value is meaningful: an administrator may delete a result
+  // and must not have that deletion undone by a stale Extra Games fallback.
   const storedSection3Games = fallbackSection3Games.map((fallback) => {
     const fallbackName = fallback.name.toLowerCase();
     const aliases = section3Aliases[fallbackName] || [];
@@ -375,14 +374,11 @@ export default function HomeClient({ initialData }: { initialData: HomeData }) {
     if (!stored) return fallback;
 
     // These five games are subsequently refreshed from the A9 API below. For
-    // all other markets, prefer each declared MongoDB value over the fallback.
+    // all other markets, an existing MongoDB record wins, including XX.
     return {
-      ...fallback,
+      ...stored,
       name: fallback.name,
       time: stored.time || fallback.time,
-      yesterday: isDeclaredResult(stored.yesterday) ? stored.yesterday : fallback.yesterday,
-      today: isDeclaredResult(stored.today) ? stored.today : fallback.today,
-      updatedAt: stored.updatedAt,
     };
   });
   // These five rows are published by the A9 API. Its current result/status takes
